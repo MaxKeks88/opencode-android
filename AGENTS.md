@@ -96,7 +96,7 @@ Android-ядро исполняет musl-loader, а тот подгружает 
 | git | 2.54.0, 3 213 592 байт + `libpcre2-8.so.0`, `libz.so.1` | Alpine v3.24 main aarch64 |
 | Python | 3.12.16 static musl, ~42 МБ | python-build-standalone `20261026` |
 | APK | `OpenCodeAndroid.apk`, 199 914 505 байт (~190.7 МБ) | `python build_apk.py` |
-| Пакет | `ru.opencode.android`, versionCode 43, versionName 1.25.5 | `app/AndroidManifest.xml` |
+| Пакет | `ru.opencode.android`, versionCode 44, versionName 1.25.6 | `app/AndroidManifest.xml` |
 | minSdk / targetSdk | 26 / **28** | target 28 нужен для exec из каталога приложения (как Termux) |
 
 > ПК-приложение OpenCode обновилось до **2.2.7** (2026-11-10). Сравнение
@@ -483,6 +483,12 @@ URL внутри `` ` `` не превращается в ссылку.
   `GET /repos/{repo}/releases/latest` (prerelease/draft пропускаются).
 - `AppUpdater.java`: проверка с кэшем 6 ч (преф `app_update_auto`, по
   умолчанию вкл), состояние в префах `app_update_cache`, ручная проверка.
+- **С 1.25.6** при каждом запуске приложение проверяет обновление, **игнорируя
+  кэш** (`AppUpdater.checkOnStart()` из `MainActivity.onCreate()` и
+  `onResume()`): новый релиз → стрелка ⟳ появляется сразу. Сеть тревожится не
+  чаще раза в 5 минут (`START_GAP_MS`), чтобы `onCreate` + `onResume` и частые
+  возвраты из фона не слали запросы подряд; при выключенной автопроверке
+  (`app_update_auto=false`) проверка не идёт.
 - UI: в боковом меню у ⚙ маленькая стрелка **⟳**, видна только когда есть
   обновление и мягко светится жёлтым. Тап — лист «Обновление приложения»
   (версия, размер, заметки релиза, «Скачать и установить», «Проверить снова»,

@@ -38,6 +38,10 @@ public final class AppUpdater {
     private static final String CACHE = "app_update_cache";
     private static final String AUTO_PREF = "app_update_auto";
     private static final long AUTO_INTERVAL_MS = 6 * 3600 * 1000L;
+    /* Проверка «при каждом запуске», но не чаще раза в START_GAP_MS
+       (onCreate + onResume не должны бить в GitHub дважды подряд). */
+    private static final long START_GAP_MS = 5 * 60 * 1000L;
+    private static volatile long lastStartCheck = 0;
     private static final int NOTIF_ID = 1002;
     private static final String CHANNEL = "updates";
     private static final Object LOCK = new Object();
@@ -69,6 +73,23 @@ public final class AppUpdater {
             App.prefs().edit().putBoolean(AUTO_PREF, enabled).apply();
         } catch (Throwable th) {
         }
+    }
+
+    /**
+     * Проверка при каждом открытии приложения: игнорирует 6-часовой кэш, чтобы
+     * стрелка ⟳ появлялась сразу, если вышел новый релиз. Сеть тревожим не чаще
+     * раза в 5 минут — onCreate и onResume не должны слать два запроса подряд.
+     */
+    public static void checkOnStart(final Context context) {
+        if (!autoEnabled()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastStartCheck < START_GAP_MS) {
+            return;
+        }
+        lastStartCheck = now;
+        checkAsync(context, true, null);
     }
 
     /** Текущее состояние для страницы: кэш релиза + флаги. */

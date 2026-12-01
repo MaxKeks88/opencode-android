@@ -195,9 +195,7 @@ public class MainActivity extends Activity {
         setContentView(this.root);
         requestPermissionsIfNeeded();
         RuntimeService.start(this);
-        if (AppUpdater.autoEnabled()) {
-            AppUpdater.checkAsync(this, false, null);
-        }
+        AppUpdater.checkOnStart(this);
         waitAndLoad();
     }
 
@@ -494,6 +492,7 @@ public class MainActivity extends Activity {
         super.onResume();
         visible = true;
         RuntimeService.refreshForeground(this);
+        AppUpdater.checkOnStart(this);      // вернулись в приложение — проверяем обновление
         try {
             if (App.prefs().getBoolean("keep_screen_on", false)) {
                 getWindow().addFlags(128);

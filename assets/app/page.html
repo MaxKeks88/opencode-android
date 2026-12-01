@@ -580,14 +580,14 @@ a.site:active{background:#18324a}
 <script>
 window.Remote = window.Android || {notify(){},vibrate(){},copyText(){},openUrl(){},getSettings(){return "{}";},saveSetting(){},openSettings(){},log(){},pickFile(){},requestStorage(){},allFiles(){return true;}};
 </script>
-<script src="app/i18n-zh.js?v=43"></script>
-<script src="app/i18n-zh-hant.js?v=43"></script>
-<script src="app/i18n-es.js?v=43"></script>
-<script src="app/i18n-pt.js?v=43"></script>
-<script src="app/i18n-de.js?v=43"></script>
-<script src="app/i18n-fr.js?v=43"></script>
-<script src="app/i18n.js?v=43"></script>
-<script src="app/bridge.js?v=43"></script>
+<script src="app/i18n-zh.js?v=44"></script>
+<script src="app/i18n-zh-hant.js?v=44"></script>
+<script src="app/i18n-es.js?v=44"></script>
+<script src="app/i18n-pt.js?v=44"></script>
+<script src="app/i18n-de.js?v=44"></script>
+<script src="app/i18n-fr.js?v=44"></script>
+<script src="app/i18n.js?v=44"></script>
+<script src="app/bridge.js?v=44"></script>
 <script>
 "use strict";
 const PAGE_VER = 75;
@@ -1237,14 +1237,25 @@ function applyState(st){
   if(!S.appUpdateAsked){ S.appUpdateAsked = true; send({t:"appupdate", force:false}); }
 }
 
+/* Только имя рабочей папки, без полного пути:
+   /storage/emulated/0/OpenCode/Телефон → Телефон */
+function dirName(p){
+  const src = String(p || "").trim();
+  if(!src) return "";
+  const s = src.replace(/[\\/]+$/, "");
+  const i = Math.max(s.lastIndexOf("/"), s.lastIndexOf("\\"));
+  const name = i >= 0 ? s.slice(i + 1) : s;
+  return (!name || name === "0") ? T("Память") : name;
+}
+
 function renderHead(){
   const t = $("htitle"), s = $("hsub"), d = $("dot");
   const title = (S.chat && S.chat.title) || (S.chat && S.chat.id ? T("Чат") : "OpenCode");
   t.textContent = title;
   const ask = (S.asks || []).length > 0;
   let sub = S.online ? "OpenCode подключён" : (S.status || "нет связи");
-  if(S.chat && S.chat.directory) sub = S.chat.directory;
-  if(S.busy) sub = "думает… · " + (S.chat.directory || "");
+  if(S.chat && S.chat.directory) sub = dirName(S.chat.directory);
+  if(S.busy) sub = "думает… · " + dirName(S.chat.directory || "");
   if(ask) sub = "НУЖЕН ВАШ ОТВЕТ — выберите вариант ниже";
   s.textContent = sub;
   d.className = "dot" + (ask ? " ask" : (S.online ? (S.busy ? " busy" : " on") : ""));
@@ -1503,7 +1514,7 @@ function renderDrawer(){
   const mnEl = $("modelname");
   if(mnEl) mnEl.textContent = curModel;
   const cdEl = $("curdir");
-  if(cdEl) cdEl.textContent = (S.chat && S.chat.directory) || S.home || "—";
+  if(cdEl) cdEl.textContent = dirName((S.chat && S.chat.directory) || S.home) || "—";
   const ssEl = $("srvstat");
   if(ssEl) ssEl.textContent = S.online ? ("OpenCode на связи" + (S.chat && S.chat.title ? "" : "")) : (S.status || "нет связи");
   const list = $("dlist");
@@ -1521,7 +1532,8 @@ function renderDrawer(){
     h += '<div class="chat' + (cur ? " cur" : "") + (fresh ? " fin" : "") + '" data-open="' + esc(c.id) + '">' +
          '<div class="cic' + st + (cur ? " cu" : "") + '"><i></i></div>' +
          '<div class="ct"><div class="a" data-noi18n>' + esc(c.title) + '</div>' +
-         '<div class="b"><span data-noi18n>' + esc((c.directory||"").split("\\").pop() || c.directory) + '</span>' + (c.ago ? " · " + esc(c.ago) : "") + '</div></div>' +
+         '<div class="b"><span data-noi18n title="' + esc(c.directory || "") + '">' +
+           esc(dirName(c.directory) || c.directory) + '</span>' + (c.ago ? " · " + esc(c.ago) : "") + '</div></div>' +
          '<div class="ren" data-ren="' + esc(c.id) + '" data-title="' + esc(c.title) + '">✏️</div>' +
          '<div class="del" data-del="' + esc(c.id) + '">🗑</div></div>';
   });

@@ -96,7 +96,7 @@ Android-ядро исполняет musl-loader, а тот подгружает 
 | git | 2.54.0, 3 213 592 байт + `libpcre2-8.so.0`, `libz.so.1` | Alpine v3.24 main aarch64 |
 | Python | 3.12.16 static musl, ~42 МБ | python-build-standalone `20261026` |
 | APK | `OpenCodeAndroid.apk`, 199 914 505 байт (~190.7 МБ) | `python build_apk.py` |
-| Пакет | `ru.opencode.android`, versionCode 42, versionName 1.25.4 | `app/AndroidManifest.xml` |
+| Пакет | `ru.opencode.android`, versionCode 43, versionName 1.25.5 | `app/AndroidManifest.xml` |
 | minSdk / targetSdk | 26 / **28** | target 28 нужен для exec из каталога приложения (как Termux) |
 
 > ПК-приложение OpenCode обновилось до **2.2.7** (2026-11-10). Сравнение
@@ -373,8 +373,11 @@ URL внутри `` ` `` не превращается в ссылку.
 - В шапке меню, по центру между шестерёнкой и крестиком — `>_ OpenCode`
   и версия: `S.getSettings().version` (APK) + `core <версия OpenCode>`.
   Версия приложения добавлена в `AndroidBridge.getSettings()`.
+- **С 1.25.5** в шапке чата и в списке чатов видно только имя рабочей папки
+  (`dirName()` в `page.html`), а не весь путь: `/storage/emulated/0/OpenCode/Телефон`
+  → `Телефон`, корень памяти → «Память». Полный путь в списке остаётся в `title`.
 - При правках `page.html`/`bridge.js` поднимать `?v=N` в тегах `<script>`
-  (в 1.25.4 — `v=43`).
+  (в 1.25.5 — `v=44`).
 
 ### Правила агента (1.10)
 

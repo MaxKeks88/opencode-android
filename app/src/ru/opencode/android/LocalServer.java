@@ -779,7 +779,16 @@ public final class LocalServer {
         if (file.isDirectory() != file2.isDirectory()) {
             return file.isDirectory() ? -1 : 1;
         }
-        return file.getName().compareToIgnoreCase(file2.getName());
+        /* Папки — по алфавиту, файлы — сначала новые (по дате изменения). */
+        if (file.isDirectory()) {
+            return file.getName().compareToIgnoreCase(file2.getName());
+        }
+        long a = file.lastModified();
+        long b = file2.lastModified();
+        if (a != b) {
+            return a > b ? -1 : 1;
+        }
+        return file2.getName().compareToIgnoreCase(file.getName());
     }
 
     private static JSONObject rootObj(File file, String str) throws Exception {

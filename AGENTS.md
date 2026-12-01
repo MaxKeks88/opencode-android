@@ -96,7 +96,7 @@ Android-ядро исполняет musl-loader, а тот подгружает 
 | git | 2.54.0, 3 213 592 байт + `libpcre2-8.so.0`, `libz.so.1` | Alpine v3.24 main aarch64 |
 | Python | 3.12.16 static musl, ~42 МБ | python-build-standalone `20261026` |
 | APK | `OpenCodeAndroid.apk`, 199 914 505 байт (~190.7 МБ) | `python build_apk.py` |
-| Пакет | `ru.opencode.android`, versionCode 46, versionName 1.25.8 | `app/AndroidManifest.xml` |
+| Пакет | `ru.opencode.android`, versionCode 47, versionName 1.25.9 | `app/AndroidManifest.xml` |
 | minSdk / targetSdk | 26 / **28** | target 28 нужен для exec из каталога приложения (как Termux) |
 
 > ПК-приложение OpenCode обновилось до **2.2.7** (2026-11-10). Сравнение
@@ -527,6 +527,9 @@ URL внутри `` ` `` не превращается в ссылку.
 
 - `/android/fs?path=` → `{ok,path,parent,drives,entries,shortcuts}`.
   `entries[]` = `{name,path,dir,size,img,label}`.
+- **С 1.25.9** сортировка в проводнике (`lambda$fsJson$0` в `LocalServer`):
+  папки — сверху и по алфавиту, файлы — по `lastModified()` по убыванию
+  (свежие сверху), при равной дате — по имени по убыванию.
 - **Кнопка «＋» (1.25.3)** сразу открывает проводник памяти телефона
   (`/storage/emulated/0`), без промежуточного меню «файл / папка / где работать».
   Папку можно прикрепить строкой «📁 Прикрепить эту папку» в текущем каталоге

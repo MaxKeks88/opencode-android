@@ -26,6 +26,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.webkit.ConsoleMessage;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -55,6 +56,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private volatile boolean loaded = false;
     private volatile boolean ready = false;
+    /* Страница и сторож: если WebView подвис на загрузке — перезагружаем. */
+    private String pageUrl = null;
+    private int loadAttempts = 0;
+    private Runnable watchdog = null;
+    private static long lastWebRecovery = 0;
     private long splashStartedAt = 0;
     private boolean splashLeaving = false;
     private SplashLogoView splashLogo;
@@ -115,9 +121,19 @@ public class MainActivity extends Activity {
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
                 MainActivity.this.loaded = true;
+                if (MainActivity.this.watchdog != null && MainActivity.this.web != null) {
+                    MainActivity.this.web.removeCallbacks(MainActivity.this.watchdog);
+                }
                 if (MainActivity.this.ready) {
                     MainActivity.this.showWeb();
                 }
+            }
+
+            @Override // android.webkit.WebViewClient
+            public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                App.log("web: процесс WebView умер, didCrash=" + (detail != null ? detail.didCrash() : false));
+                MainActivity.this.recoverWeb();
+                return true;            // иначе Android убьёт приложение
             }
         });
         this.web.setWebChromeClient(new WebChromeClient() { // from class: ru.opencode.android.MainActivity.2
@@ -210,8 +226,11 @@ public class MainActivity extends Activity {
                         MainActivity.this.runOnUiThread(new Runnable() { // from class: ru.opencode.android.MainActivity.4.1
                             @Override // java.lang.Runnable
                             public void run() {
+                                if (MainActivity.this.isFinishing() || MainActivity.this.isDestroyed()) {
+                                    return;
+                                }
                                 MainActivity.this.status.setText(Lang.tr("Открываю чат…"));
-                                MainActivity.this.web.loadUrl("http://127.0.0.1:8769/?v=" + System.currentTimeMillis() + "#token=" + App.localToken);
+                                MainActivity.this.openPage();
                             }
                         });
                         return;
@@ -242,6 +261,88 @@ public class MainActivity extends Activity {
                 });
             }
         }, "wait-http").start();
+    }
+
+    /**
+     * Открывает страницу чата и следит за загрузкой. Если WebView подвис
+     * (например, его процесс заморозили в фоне) — перезагружаем страницу,
+     * после двух неудач честно показываем ошибку и кнопку «Настройки».
+     */
+    private void openPage() {
+        this.pageUrl = "http://127.0.0.1:8769/?v=" + System.currentTimeMillis()
+                + "#token=" + App.localToken;
+        this.loadAttempts = 0;
+        this.loadPage();
+    }
+
+    private void loadPage() {
+        if (this.web == null || this.pageUrl == null) {
+            return;
+        }
+        this.loaded = false;
+        try {
+            this.web.loadUrl(this.pageUrl);
+        } catch (Throwable th) {
+            App.log("web: loadUrl " + th);
+        }
+        if (this.watchdog != null) {
+            this.web.removeCallbacks(this.watchdog);
+        }
+        this.watchdog = new Runnable() { // from class: ru.opencode.android.MainActivity.7
+            @Override // java.lang.Runnable
+            public void run() {
+                if (MainActivity.this.loaded) {
+                    return;
+                }
+                MainActivity.this.loadAttempts++;
+                if (MainActivity.this.loadAttempts <= 2) {
+                    App.log("web: страница не открылась, перезагрузка #" + MainActivity.this.loadAttempts);
+                    MainActivity.this.loadPage();
+                    return;
+                }
+                App.log("web: страница так и не открылась");
+                MainActivity.this.status.setText(Lang.tr("Не удалось открыть чат"));
+                MainActivity.this.detail.setText(Lang.tr("Откройте «Настройки» и нажмите «Перезапустить»"));
+                MainActivity.this.status.setVisibility(0);
+                MainActivity.this.detail.setVisibility(0);
+                if (MainActivity.this.settingsButton != null) {
+                    MainActivity.this.settingsButton.setVisibility(0);
+                }
+            }
+        };
+        this.web.postDelayed(this.watchdog, 15000L);
+    }
+
+    /* Процесс WebView упал: пересоздаём активити (с защитой от цикла падений). */
+    private void recoverWeb() {
+        long now = System.currentTimeMillis();
+        if (now - lastWebRecovery < 20000L) {
+            App.log("web: рендерер упал повторно — показываю ошибку");
+            runOnUiThread(new Runnable() {
+                @Override // java.lang.Runnable
+                public void run() {
+                    MainActivity.this.status.setText(Lang.tr("Не удалось открыть чат"));
+                    MainActivity.this.detail.setText(Lang.tr("Откройте «Настройки» и нажмите «Перезапустить»"));
+                    MainActivity.this.status.setVisibility(0);
+                    MainActivity.this.detail.setVisibility(0);
+                    if (MainActivity.this.settingsButton != null) {
+                        MainActivity.this.settingsButton.setVisibility(0);
+                    }
+                }
+            });
+            return;
+        }
+        lastWebRecovery = now;
+        runOnUiThread(new Runnable() {
+            @Override // java.lang.Runnable
+            public void run() {
+                try {
+                    MainActivity.this.recreate();
+                } catch (Throwable th) {
+                    App.log("web: recreate " + th);
+                }
+            }
+        });
     }
 
     /* JADX INFO: Access modifiers changed from: private */

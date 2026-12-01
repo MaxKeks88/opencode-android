@@ -96,7 +96,7 @@ Android-ядро исполняет musl-loader, а тот подгружает 
 | git | 2.54.0, 3 213 592 байт + `libpcre2-8.so.0`, `libz.so.1` | Alpine v3.24 main aarch64 |
 | Python | 3.12.16 static musl, ~42 МБ | python-build-standalone `20261026` |
 | APK | `OpenCodeAndroid.apk`, 199 910 409 байт (~190.7 МБ) | `python build_apk.py` |
-| Пакет | `ru.opencode.android`, versionCode 41, versionName 1.25.3 | `app/AndroidManifest.xml` |
+| Пакет | `ru.opencode.android`, versionCode 42, versionName 1.25.4 | `app/AndroidManifest.xml` |
 | minSdk / targetSdk | 26 / **28** | target 28 нужен для exec из каталога приложения (как Termux) |
 
 > ПК-приложение OpenCode обновилось до **2.2.7** (2026-11-10). Сравнение
@@ -294,6 +294,17 @@ URL внутри `` ` `` не превращается в ссылку.
 - `page.html`: `mediaFile()` рисует `<img>`/`<video>` для `Tool.FileContent`,
   `mediaTag()` — для пути «Файл: /sdcard/…png» в тексте результата,
   `md()` — для markdown-картинок (`http(s)`, `data:image/`, `file://`).
+- **Локальные картинки в тексте (1.25.4):** `md()` принимает markdown-картинку
+  и с обычным путём (`![…](/sdcard/…png)`), а `linkifyPics()` превращает в
+  превью голые пути `/sdcard|/storage|/data/user/0/…jpg|png|webp|gif|bmp` в
+  тексте ответа (внутри `` `кода` `` не трогает; листинги инструментов не
+  затрагивает). `mediaTag()` рисует и результат инструмента, если весь вывод —
+  ровно один путь к картинке/видео. Битая ссылка (файла нет на телефоне) вместо
+  иконки показывает имя файла (`error`-обработчик `#msgs`).
+- Глобальный `AGENTS.md` устройства (1.25.4) подсказывает агенту снимать экран
+  (`screencap`, при необходимости `ocsh screencap`) и вставлять скриншот в
+  ответ как `![Скриншот](file:///sdcard/…png)` — такие картинки видны в чате и
+  открываются по тапу.
 - Клик по `[data-media]` открывает полноэкранный просмотр (`openMedia`),
   `data-src` хранит готовый URL для `data:`/`file://`.
 - Ошибка генерации показывается как `.errbox` с текстом из
@@ -363,7 +374,7 @@ URL внутри `` ` `` не превращается в ссылку.
   и версия: `S.getSettings().version` (APK) + `core <версия OpenCode>`.
   Версия приложения добавлена в `AndroidBridge.getSettings()`.
 - При правках `page.html`/`bridge.js` поднимать `?v=N` в тегах `<script>`
-  (в 1.25.3 — `v=42`).
+  (в 1.25.4 — `v=43`).
 
 ### Правила агента (1.10)
 
@@ -503,10 +514,17 @@ URL внутри `` ` `` не превращается в ссылку.
   Папку можно прикрепить строкой «📁 Прикрепить эту папку» в текущем каталоге
   (в корне она не показывается). Рабочая папка чата — в боковом меню
   («Где работать»).
-- Чипы над списком — `Download`, `Pictures`, `Screenshots`
-  (`shortcutsJson()` в `LocalServer`); папка скриншотов ищется по факту:
+- Чипы над списком (1.25.4) — `Download`, `Camera`, `Pictures`, `Screenshots`
+  (`shortcutsJson()` в `LocalServer`). `Camera` — папка фото камеры
+  (`cameraDir()`: `DCIM/Camera`, `Pictures/Camera`, `DCIM/100ANDRO`, `DCIM/100MEDIA`,
+  затем любая `*camera*` в `DCIM`/`Pictures`). Папка скриншотов ищется по факту:
   `Pictures/Screenshots`, `DCIM/Screenshots`, `Screenshots`, затем любая
-  `*screenshot*` в корне/`Pictures`/`DCIM`. Если такой папки нет — чипа нет.
+  `*screenshot*` в корне/`Pictures`/`DCIM`. Нет папки — нет чипа.
+- **Несколько файлов сразу (1.25.4):** чип `📎 несколько` в проводнике включает
+  выбор: тап по файлу/плитке ставит галочку, выбор переживает переход между
+  папками, сверху появляется кнопка «Прикрепить (N)» — она шлёт по одному
+  `{t:"attach"}` на файл и закрывает лист (`fsMulti`/`fsSel`/`fsLast` в
+  `page.html`; состояние сбрасывается при закрытии листа).
 - `/android/mkdir?parent=&name=`.
 - `/upload` (multipart) → `{ok,files:[{path,name,size}]}`; файл в `files/uploads`.
 - Вложение в prompt: `{uri:"file:///...", name}`; сервер сам читает файл и

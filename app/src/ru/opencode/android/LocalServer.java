@@ -797,12 +797,37 @@ public final class LocalServer {
         JSONArray jSONArray = new JSONArray();
         File externalStorageDirectory = Environment.getExternalStorageDirectory();
         jSONArray.put(chip("Download", new File(externalStorageDirectory, "Download")));
+        File camera = cameraDir(externalStorageDirectory);
+        if (camera != null) {
+            jSONArray.put(chip("Camera", camera));
+        }
         jSONArray.put(chip("Pictures", new File(externalStorageDirectory, "Pictures")));
         File shots = screenshotsDir(externalStorageDirectory);
         if (shots != null) {
             jSONArray.put(chip("Screenshots", shots));
         }
         return jSONArray;
+    }
+
+    /* Папка с фотографиями камеры: DCIM/Camera у большинства, но у некоторых
+       вендоров — Pictures/Camera или DCIM/100ANDRO. Ищем реально существующую. */
+    private static File cameraDir(File ext) {
+        String[] rel = {"DCIM/Camera", "Pictures/Camera", "DCIM/100ANDRO", "DCIM/100MEDIA",
+                        "DCIM/Camera/IMG"};
+        for (String r : rel) {
+            File f = new File(ext, r);
+            if (f.isDirectory()) return f;
+        }
+        File[] bases = {new File(ext, "DCIM"), new File(ext, "Pictures")};
+        for (File base : bases) {
+            File[] list = base.listFiles();
+            if (list == null) continue;
+            for (File f : list) {
+                String n = f.getName().toLowerCase(Locale.ROOT);
+                if (f.isDirectory() && n.contains("camera")) return f;
+            }
+        }
+        return null;
     }
 
     /* Папка скриншотов у каждого вендора своя: Pictures/Screenshots, DCIM/Screenshots,
